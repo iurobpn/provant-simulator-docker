@@ -56,9 +56,10 @@ RUN apt-get update \
     python3-requests \
     libarmadillo-dev \
     python3-aiortc \
+    blender \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip3 install --break-system-packages --upgrade conan ninja cmake
+RUN pip3 install --break-system-packages --upgrade conan ninja cmake nudged
 
 COPY ./install-*.sh /tmp
 RUN /tmp/install-gcc.sh \
@@ -75,20 +76,14 @@ RUN bash -c "[[ \"${USER}\" != \"ubuntu\" ]] && userdel ubuntu || true" \
 USER ${USER}
 RUN sudo chmod 440 /etc/sudoers
 
-# WORKDIR /home/${USER}
-# RUN --mount=type=bind,source=./shared/catkin_ws,target=/mnt/shared/catkin_ws,rw \
-#     [ -d "/mnt/shared/catkin_ws/src/ProVANT-Simulator_Developer/" ] \
-#     && cd /mnt/shared/catkin_ws/src/ProVANT-Simulator_Developer/ \
-#     && sudo rm -f /usr/local/bin/provant_gui \
-#     && sudo cp /mnt/shared/catkin_ws/src/ProVANT-Simulator_Developer/source/build/GUI /usr/local/bin/provant_gui
-RUN bash -c "source /opt/ros/jazzy/setup.bash && rosdep update"
+WORKDIR /mnt/shared/
+RUN --mount=type=bind,source=./shared/prov_sim_agents/,target=/mnt/shared/ws,rw \
+    bash -c "source /opt/ros/jazzy/setup.bash && rosdep update && rosdep install --from-paths /mnt/shared/ws/RMF_ProVANT_Enviroment --ignore-src -y -r"
 
 RUN ln -s /mnt/shared/.bash_history /home/${USER}/.bash_history \
     && ln -s /mnt/shared/.zsh_history /home/${USER}/.zsh_history
 
 COPY ./shared/.prov /home/${USER}/
-
-RUN bash -c "source /opt/ros/jazzy/setup.bash && rosdep update"
 
 ENTRYPOINT []
 WORKDIR /mnt/shared/ros2_ws/
