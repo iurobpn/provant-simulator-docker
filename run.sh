@@ -10,7 +10,7 @@ PRJ=$(basename $PRJ_DIR)
 echo "PRJ_DIR: $PRJ_DIR"
 image="provant"
 # gpus="--device /dev/dri"
-net="--net=host --uts=host"
+net="--net=prov-ros-dev --uts=host"
 for arg in "$@"; do
     case "$arg" in
         '-h')
@@ -53,17 +53,22 @@ USER_HOME=$HOME
 echo "PWD: $PWD"
 # docker run --user $(id -u):$(id -g) --userns=keep-id\
 
+if ! podman network list | grep -q "prov-ros-sim"; then
+    podman network create prov-ros-sim
+fi
 name=prov
-HAS_NAME=$(docker ps --filter "status=exited" --format '{{.Names}}' | grep -x  $name | wc -l)
+HAS_NAME=$(podman ps -af status=exited --format '{{.Names}}' | grep -x  $name | wc -l)
 if [[ "$HAS_NAME" == "1" ]]; then
     echo "docker start ... $HAS_NAME"
+    xhost +SI:localuser:$(id -un)
     docker start -ia $name
 else
+    # --user $(id -u):$(id -g) \
     echo "docker run ... $HAS_NAME"
-    xhost +local:docker
-    docker run  --user $(id -u):$(id -g) \
+    xhost +SI:localuser:$(id -un)
+    podman run  --userns=keep-id \
         --name $name $net $gpus $xauth $debug $opts \
-        --env XDG_RUNTIME_DIR=/tmp/runtime-$USER \
+        --env="XDG_RUNTIME_DIR=/tmp/runtime-$USER" \
         --env="DISPLAY=$DISPLAY" \
         --env="SDL_VIDEODRIVER=x11" \
         --env="LIBGL_ALWAYS_INDIRECT=0" \
@@ -75,7 +80,8 @@ else
         --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
         --volume="$HOME/.gazebo:$USER_HOME/.gazebo:rw" \
         --volume="$PWD/shared/:/mnt/shared/:rw" \
-        --privileged \
+        --cap-drop=ALL \
+        --security-opt=no-new-privileges:true \
         -it $image bash
         # --group-add render \
 fi
