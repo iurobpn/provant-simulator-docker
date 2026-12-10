@@ -24,4 +24,5 @@ else
 fi
 
 echo "image: $image user cmd: $user_cmd"
-docker build -t $image $user_cmd -f Containerfile .
+podman build -t $image $user_cmd -f Containerfile .
+podman build --target BASE_ROS -t $image $user_cmd -f Containerfile .

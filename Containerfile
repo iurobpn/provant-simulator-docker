@@ -1,4 +1,4 @@
-FROM osrf/ros:jazzy-desktop-full
+FROM osrf/ros:jazzy-desktop-full as BASE_ROS
 
 ARG USER=ubuntu
 ARG UID=1000
@@ -59,13 +59,15 @@ RUN apt-get update \
     blender \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip3 install --break-system-packages --upgrade conan ninja cmake nudged
+RUN pip3 install --break-system-packages --upgrade conan ninja cmake nudged eclipse-zenoh pycdr2 rosbags
 
 COPY ./install-*.sh /tmp
 RUN /tmp/install-gcc.sh \
     && /tmp/install-casadi.sh \
     && /tmp/install-boost.sh \
     && sudo rm -f /tmp/install-*.sh
+
+FROM BASE_ROS as FINAL_ROS
 
 # add current user, delete standard ubuntu user
 RUN bash -c "[[ \"${USER}\" != \"ubuntu\" ]] && userdel ubuntu || true" \
