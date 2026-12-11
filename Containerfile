@@ -85,8 +85,6 @@ RUN --mount=type=bind,source=./shared/prov_sim_agents/,target=/mnt/shared/ws,rw 
 RUN ln -s /mnt/shared/.bash_history /home/${USER}/.bash_history \
     && ln -s /mnt/shared/.zsh_history /home/${USER}/.zsh_history
 
-COPY ./shared/.prov /home/${USER}/
-
 ENTRYPOINT []
 WORKDIR /mnt/shared/ros2_ws/
 
