@@ -53,8 +53,8 @@ USER_HOME=$HOME
 echo "PWD: $PWD"
 # docker run --user $(id -u):$(id -g) --userns=keep-id\
 
-if ! podman network list | grep -q "prov-ros-sim"; then
-    podman network create prov-ros-sim
+if ! podman network list | grep -q "prov-ros-dev"; then
+    podman network create prov-ros-dev
 fi
 name=prov
 HAS_NAME=$(podman ps -af status=exited --format '{{.Names}}' | grep -x  $name | wc -l)
