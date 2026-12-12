@@ -6,6 +6,7 @@ else
     PRJ_DIR=$(pwd) #current directory is the project diretory
 fi
 echo "PRJ_DIR: $PRJ_DIR"
+args=()
 image="provant"
 cname="prov"
 net="prov-ros-dev"
@@ -20,11 +21,21 @@ for arg in "$@"; do
             exit 0
             ;;
         *)
-            image=$arg
+            args+=($arg)
             shift
             ;;
     esac
 done
+if [ ${#args[@]} -gt 1 ]; then
+    image="${args[0]}"
+    cmd="${args[1]}"
+elif [ ${#args[@]} -eq 1 ]; then
+    image="${args[0]}"
+    cmd="zsh"
+fi
+
+echo "image: $image"
+echo "cmd: $cmd"
 
 if ! podman network list | grep -q "prov-ros-dev"; then
     podman network create prov-ros-dev
@@ -45,5 +56,5 @@ pod_init --name=$cname \
     --network=$net \
     --share="$PWD/shared/" \
     --workdir="$workdir" \
-    --volume="$HOME/.gazebo:$USER_HOME/.gazebo:rw" zsh
+    --volume="$HOME/.gazebo:$USER_HOME/.gazebo:rw" $cmd
 

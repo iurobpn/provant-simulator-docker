@@ -69,18 +69,31 @@ RUN /tmp/install-gcc.sh \
 
 FROM BASE_ROS as FINAL_ROS
 
+# build args do not cross stage boundaries: redeclare them here
+ARG USER=ubuntu
+ARG UID=1000
+ARG GID=1000
+
 # add current user, delete standard ubuntu user
-RUN bash -c "[[ \"${USER}\" != \"ubuntu\" ]] && userdel ubuntu || true" \
-    && bash -c "! id ${USER} > /dev/null 2> /dev/null && useradd -u ${UID} -m ${USER} && echo \"${USER} ALL=(ALL) NOPASSWD:ALL\" | sudo tee /etc/sudoers.d/90-${USER}" \
-    && usermod -a -G video || true \
-    && usermod -a -G render || true
+RUN set -eux; \
+    if [ "${USER}" != "ubuntu" ] && id -u ubuntu >/dev/null 2>&1; then \
+        userdel -r ubuntu; \
+    fi; \
+    if ! id -u "${USER}" >/dev/null 2>&1; then \
+        getent group "${GID}" >/dev/null || groupadd -g "${GID}" "${USER}"; \
+        useradd -m -u "${UID}" -g "${GID}" -s /bin/bash "${USER}"; \
+    fi; \
+    for g in video render; do \
+        if getent group "$g" >/dev/null; then usermod -aG "$g" "${USER}"; fi; \
+    done; \
+    echo "${USER} ALL=(ALL) NOPASSWD:ALL" > "/etc/sudoers.d/90-${USER}"; \
+    chmod 440 "/etc/sudoers.d/90-${USER}"
 
 USER ${USER}
-RUN sudo chmod 440 /etc/sudoers
 
 WORKDIR /mnt/shared/
 RUN --mount=type=bind,source=./shared/prov_sim_agents/,target=/mnt/shared/ws,rw \
-    bash -c "source /opt/ros/jazzy/setup.bash && rosdep update && rosdep install --from-paths /mnt/shared/ws/RMF_ProVANT_Enviroment --ignore-src -y -r"
+    bash -c "source /opt/ros/jazzy/setup.bash && rosdep update && cd ws && rosdep install --from-paths /mnt/shared/ws/RMF_ProVANT_Enviroment --ignore-src -y -r"
 
 RUN ln -s /mnt/shared/.bash_history /home/${USER}/.bash_history \
     && ln -s /mnt/shared/.zsh_history /home/${USER}/.zsh_history

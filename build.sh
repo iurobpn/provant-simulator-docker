@@ -8,6 +8,7 @@ if [ "$1" = '-h' ]; then
     echo ''
     echo 'builds the docker image with image_name name and use the current'
     echo 'username and uid/gid to create a user inside the image'
+    echo 'also tags the BASE_ROS stage (no user changes) as image_name-base'
     exit 0
 fi
 if [ "$1" = '-u' ]; then
@@ -25,4 +26,4 @@ fi
 
 echo "image: $image user cmd: $user_cmd"
 podman build -t $image $user_cmd -f Containerfile .
-podman build --target BASE_ROS -t $image $user_cmd -f Containerfile .
+podman build --target BASE_ROS -t "${image}-base" $user_cmd -f Containerfile .
