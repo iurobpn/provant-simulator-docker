@@ -60,7 +60,9 @@ if [[ "$HAS_NAME" == "1" ]]; then
     docker start -ia $name
 else
     echo "docker run ... $HAS_NAME"
-    xhost +local:docker
+    # the container runs as this user's uid (--user): allow only that uid,
+    # not every local process (+local:)
+    xhost +SI:localuser:$(id -un)
     docker run  --user $(id -u):$(id -g) \
         --name $name $net $gpus $xauth $debug $opts \
         --env XDG_RUNTIME_DIR=/tmp/runtime-$USER \
